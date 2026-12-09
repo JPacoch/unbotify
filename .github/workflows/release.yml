@@ -1,0 +1,147 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "SemVer version to release (without leading v, e.g. 1.0.1)"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark as GitHub prerelease"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Bump version and tag (manual dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          REPO_SLUG: ${{ github.repository }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const version = process.env.INPUT_VERSION.replace(/^v/, "").trim();
+            if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
+              throw new Error(`Invalid SemVer version: "${version}"`);
+            }
+
+            // Update metadata.version across all SKILL.md files.
+            const skillsDir = "skills";
+            for (const entry of fs.readdirSync(skillsDir, { withFileTypes: true })) {
+              if (!entry.isDirectory()) continue;
+              const file = path.join(skillsDir, entry.name, "SKILL.md");
+              if (!fs.existsSync(file)) continue;
+              const raw = fs.readFileSync(file, "utf8");
+              const updated = raw.replace(
+                /^([ \t]+version:\s*)"[^"]*"/m,
+                `$1"${version}"`
+              );
+              if (updated === raw && !raw.includes(`version: "${version}"`)) {
+                throw new Error(`Could not update metadata.version in ${file}`);
+              }
+              fs.writeFileSync(file, updated);
+            }
+
+            // Promote [Unreleased] in CHANGELOG.md if the target version section does not exist yet.
+            const changelogPath = "CHANGELOG.md";
+            const today = new Date().toISOString().slice(0, 10);
+            let changelog = fs.readFileSync(changelogPath, "utf8");
+            const escaped = version.replace(/\./g, "\\.");
+            if (!new RegExp(`^## \\[${escaped}\\]`, "m").test(changelog)) {
+              if (!/^## \[Unreleased\]/m.test(changelog)) {
+                throw new Error("CHANGELOG.md is missing an [Unreleased] heading.");
+              }
+              changelog = changelog.replace(
+                /^## \[Unreleased\]\r?\n/m,
+                `## [Unreleased]\n\n## [${version}] - ${today}\n`
+              );
+              const repo = process.env.REPO_SLUG;
+              const prevTagMatch = changelog.match(/^\[Unreleased\]:.*\/compare\/(v[^\s.]+)\.\.\.HEAD$/m);
+              if (prevTagMatch) {
+                const prevTag = prevTagMatch[1];
+                changelog = changelog.replace(
+                  /^\[Unreleased\]:.*$/m,
+                  `[Unreleased]: https://github.com/${repo}/compare/v${version}...HEAD\n[${version}]: https://github.com/${repo}/compare/${prevTag}...v${version}`
+                );
+              } else {
+                changelog += `\n[${version}]: https://github.com/${repo}/releases/tag/v${version}\n`;
+              }
+              fs.writeFileSync(changelogPath, changelog);
+            }
+          '
+
+          VERSION="${INPUT_VERSION#v}"
+          TAG="v${VERSION}"
+          echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
+
+          node scripts/validate-skills.mjs --version "$TAG"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add skills/*/SKILL.md CHANGELOG.md
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): ${TAG}"
+            git push origin HEAD
+          fi
+          git tag -a "$TAG" -m "Release ${TAG}"
+          git push origin "$TAG"
+
+      - name: Set release tag (tag push)
+        if: github.event_name == 'push'
+        run: echo "RELEASE_TAG=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+
+      - name: Validate release version, tests, and CLI discovery
+        env:
+          DISABLE_TELEMETRY: "1"
+        run: |
+          node scripts/validate-skills.mjs --version "$RELEASE_TAG"
+          node --test tests/*.test.mjs
+          npx -y skills add . --list
+
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const version = process.env.RELEASE_TAG.replace(/^v/, "");
+            const changelog = fs.readFileSync("CHANGELOG.md", "utf8");
+            const escaped = version.replace(/\./g, "\\.");
+            const re = new RegExp(`^## \\[${escaped}\\][^\\n]*\\n([\\s\\S]*?)(?=^## \\[|^\\[[^\\]]+\\]:|$(?!\\n))`, "m");
+            const match = changelog.match(re);
+            const notes = match ? match[1].trim() : "";
+            fs.writeFileSync("/tmp/release-notes.md", notes);
+          '
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IS_PRERELEASE: ${{ inputs.prerelease == true }}
+        run: |
+          EXTRA_ARGS=()
+          if [[ "$IS_PRERELEASE" == "true" || "$RELEASE_TAG" == *-* ]]; then
+            EXTRA_ARGS+=(--prerelease)
+          fi
+          if [[ -s /tmp/release-notes.md ]]; then
+            gh release create "$RELEASE_TAG" --title "$RELEASE_TAG" --notes-file /tmp/release-notes.md "${EXTRA_ARGS[@]}"
+          else
+            gh release create "$RELEASE_TAG" --title "$RELEASE_TAG" --generate-notes "${EXTRA_ARGS[@]}"
+          fi
