@@ -1,14 +1,14 @@
 # unbotify
 
-Portable [Agent Skills](https://agentskills.io/) for removing AI writing tells, targeted code slop, and repository-wide bloat. Works across Antigravity, Claude Code, Codex, Cursor, GitHub Copilot, Kiro, and other agents that support `SKILL.md`.
+Portable [Agent Skills](https://agentskills.io/) for removing AI writing tells, cleaning up code slop and auditing repositories for accumulated bloat. Works across Antigravity, Claude Code, Codex, Cursor, GitHub Copilot, Kiro and other agents that support `SKILL.md`.
 
 ## Skills included
 
 | Skill | Scope | What it does |
 | :--- | :--- | :--- |
-| `unbotify-writing` | Prose, READMEs, docs, emails, articles | Strips AI phrasing, stylometric uniformity, and formatting tells while preserving facts and voice. Includes a zero-dependency stylometric scanner (`scan-prose.mjs`). |
-| `unbotify-code` | Single file, function, PR, or git diff | Removes narrating comments, premature wrappers, redundant checks, and silent error swallowing without changing behavior. |
-| `unbotify-codebase` | Whole repository | Runs a read-only audit for dead files, duplicate helpers, doc bloat, and bloated agent instructions, then executes approved cleanups in small, verified batches. Includes a reconnaissance script (`audit-repo.mjs`). |
+| `unbotify-writing` | Prose, READMEs, docs, emails, articles | Strips AI phrasing, em dashes, stylometric uniformity and formatting tells while preserving facts and voice. Includes a zero-dependency stylometric scanner (`scan-prose.mjs`). |
+| `unbotify-code` | Single file, function, PR or git diff | Removes narrating comments, premature wrappers, redundant checks and silent error swallowing without changing behavior. |
+| `unbotify-codebase` | Whole repository | Runs a read-only audit for dead files, duplicate helpers, doc bloat and stale agent instructions, then executes approved cleanups in small verified batches. Includes a reconnaissance script (`audit-repo.mjs`). |
 
 The three scopes are intentionally non-overlapping so agents load only the skill that matches the task.
 
@@ -39,15 +39,16 @@ npx skills add JPacoch/unbotify -g --all
 ### Install a single skill
 
 ```bash
-npx skills add JPacoch/unbotify -g --skill unbotify-writing
-npx skills add JPacoch/unbotify -g --skill unbotify-code
-npx skills add JPacoch/unbotify -g --skill unbotify-codebase
+npx skills add JPacoch/unbotify@unbotify-writing -g
+npx skills add JPacoch/unbotify@unbotify-code -g
+npx skills add JPacoch/unbotify@unbotify-codebase -g
 ```
 
-### List skills before installing
+### List or find skills
 
 ```bash
 npx skills add JPacoch/unbotify --list
+npx skills find unbotify
 ```
 
 ## Updating and managing skills
@@ -82,7 +83,7 @@ Skills run on demand when triggered. To prevent new slop during everyday session
 
 ## Security
 
-All bundled scripts use Node.js 22+ built-ins only, run locally and read-only, and make no network calls. See [`SECURITY.md`](SECURITY.md).
+All bundled scripts use Node.js 22+ built-ins only, run locally in read-only mode and make no network calls. See [`SECURITY.md`](SECURITY.md).
 
 ## Research and references
 
@@ -92,7 +93,7 @@ The skills and bundled scanners draw from:
 - El Attar et al. (2026), *A Systematic Analysis of Linguistic Features in AI-Generated English Text Detection Across Domains and Models*, Findings of IJCNLP-AACL 2026 ([`2026.findings-aacl.10`](https://aclanthology.org/2026.findings-aacl.10/))
 - Chen et al. (2026), *Stylometric detection of AI-generated texts: evidence from human and machine-written essays*, *Digital Scholarship in the Humanities* ([`10.1093/llc/fqag064`](https://doi.org/10.1093/llc/fqag064))
 - *From Code Completion to Agentic Development* (2026), *Data Science and Engineering* ([`10.1007/s41019-026-00371-9`](https://link.springer.com/article/10.1007/s41019-026-00371-9))
-- [Agent Skills specification](https://agentskills.io/), [AGENTS.md](https://agents.md/), and [Vercel Skills CLI](https://github.com/vercel-labs/skills)
+- [Agent Skills specification](https://agentskills.io/), [AGENTS.md](https://agents.md/) and [Vercel Skills CLI](https://github.com/vercel-labs/skills)
 - [OpenAI: Rethinking Skills and Prompts for GPT-6 Astra](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra) and [OpenAI Codex Cookbook](https://developers.openai.com/cookbook/topic/codex)
 - [Anthropic: Best Practices for Claude Code](https://code.claude.com/docs/en/best-practices)
 - [GitHub Copilot custom instructions](https://docs.github.com/en/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot)

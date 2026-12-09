@@ -43,6 +43,26 @@ test("scan-prose flags obvious AI slop clusters, formatting tells, and chatbot w
   assert.equal(report.signals.titleCaseHeadings.length, 1);
   assert.equal(report.signals.emojiPrefixes.length, 1);
   assert.equal(report.summary.emDashCount, 3);
+  assert.equal(report.signals.hasEmDashes, true);
+});
+
+test("scan-prose flags even a single em dash and repetitive comma-conjunction chaining", () => {
+  const sample = [
+    "The service reads the config, and it opens a socket, and it starts accepting jobs.",
+    "It retries transient errors, but it drops malformed payloads, which keeps memory flat.",
+    "This runs cleanly—without manual tuning—on every deploy."
+  ].join(" ");
+
+  const report = JSON.parse(runNode(SCAN_PROSE, ["--json"], sample));
+  assert.equal(report.signals.hasEmDashes, true);
+  assert.equal(report.signals.excessiveCommaConjunctions, true);
+  assert.ok(report.summary.commaConjunctionCount >= 4);
+
+  const singleEmDash = JSON.parse(
+    runNode(SCAN_PROSE, ["--json"], "The CLI reads local files—fast—and exits cleanly.")
+  );
+  assert.equal(singleEmDash.signals.hasEmDashes, true);
+  assert.equal(singleEmDash.signals.excessiveCommaConjunctions, false);
 });
 
 test("scan-prose ignores fenced code blocks and stays quiet on plain technical prose", () => {
@@ -68,6 +88,8 @@ test("scan-prose ignores fenced code blocks and stays quiet on plain technical p
   assert.equal(report.signals.titleCaseHeadings.length, 0);
   assert.equal(report.signals.emojiPrefixes.length, 0);
   assert.equal(report.summary.emDashCount, 0);
+  assert.equal(report.signals.hasEmDashes, false);
+  assert.equal(report.signals.excessiveCommaConjunctions, false);
 });
 
 test("scan-prose flags low sentence-length variation on uniform prose", () => {

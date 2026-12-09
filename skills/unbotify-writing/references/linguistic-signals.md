@@ -36,7 +36,8 @@ When running `node scripts/scan-prose.mjs <file>`, interpret the numbers as diag
 | :--- | :--- | :--- |
 | Sentence length CV (stddev / mean) | Rhythmic variation across sentences | Below `0.30` on documents with 8+ sentences often indicates monotonous, uniform cadence. |
 | MATTR (50-word window) | Moving-average type-token ratio (lexical diversity independent of length) | Very low values (< `0.62`) in general prose suggest repetitive phrasing; technical references with repeated identifiers naturally score lower. |
-| Em dashes per 1,000 words | Em-dash density | Above `8` per 1,000 words (or multiple in one paragraph) usually reads noticeably synthetic. |
+| Em dashes | Total em dashes (`—`) and density per 1,000 words | Any em dash (`> 0`) is flagged; replace with periods, commas, colons or parentheses unless inside a verbatim quote. |
+| Comma-conjunctions (`, and/but/so/which`) | Mechanical textbook comma chaining before conjunctions | `>= 3` hits with high density (`>= 12` per 1,000 words or `>= 35%` of sentences) points to repetitive, over-punctuated AI cadence. |
 | Pattern hits | Counts of chatbot wrappers, negative parallelisms, `-ing` tails, inline-header bullets, and buzzword clusters | Single hits are often fine; clusters in the same section warrant a rewrite. |
 
 ## Calibrating by register

@@ -1,12 +1,14 @@
 ---
 name: unbotify-codebase
-description: Audit an entire repository for AI-generated slop (dead files, duplicate helpers, premature abstractions, doc bloat, and bloated or stale agent instructions) and execute approved cleanups in small, verified batches. Use only when asked to audit, clean up, or deslop a whole codebase or repository. Do not use for single files or git diffs (use unbotify-code) or standalone prose editing (use unbotify-writing).
+description: Audit an entire repository for AI-generated slop (dead code, orphan files, duplicate helpers, premature abstractions, doc bloat and stale AGENTS.md or CLAUDE.md instructions) and run approved cleanup refactors in small verified batches. Use only when asked to audit, clean up or deslop a whole codebase or repository. Do not use for single files or git diffs (use unbotify-code) or standalone prose (use unbotify-writing).
 license: MIT
 compatibility: Works with any Agent Skills-compatible coding agent. Optional audit script requires Node.js 22+.
 metadata:
   author: JPacoch
-  version: "1.0.0"
+  version: "1.0.1"
   repository: https://github.com/JPacoch/unbotify
+  category: code-quality
+  keywords: "codebase-audit, dead-code, repo-cleanup, deslop, refactor, agents-md, best-practices"
 ---
 
 # Unbotify Codebase
@@ -18,7 +20,7 @@ Audit a repository for accumulated AI slop and clean it up in small, independent
 Do not modify any files during Phase 1.
 
 1. **Pre-fetch repository signals:**
-   Run the bundled reconnaissance script first to gather manifests, verification commands, agent instruction files, and slop hotspots in one pass:
+   Run the bundled reconnaissance script first to gather manifests, verification commands, agent instruction files and slop hotspots in one pass:
    ```bash
    node scripts/audit-repo.mjs .
    ```
@@ -29,10 +31,10 @@ Do not modify any files during Phase 1.
 
 3. **Evaluate against the audit rubric:**
    Read `references/audit-checklist.md` and inspect five areas:
-   - Dead files, orphan exports, unused dependencies, and leftover agent scratch artifacts.
+   - Dead files, orphan exports, unused dependencies and leftover agent scratch artifacts.
    - Duplicate helpers and premature abstractions accumulated across multi-turn AI sessions.
    - Documentation and README bloat (stale generated guides, AI-slop prose).
-   - Agent instruction and skill hygiene (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, `.github/instructions/*.instructions.md`, local `SKILL.md` files): flag files over 200 lines, contradictory or stale rules, over-broad skill triggers, and redundant handholding.
+   - Agent instruction and skill hygiene (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, `.github/instructions/*.instructions.md`, local `SKILL.md` files): flag files over 200 lines, contradictory or stale rules, over-broad skill triggers and redundant handholding.
    - Missing deterministic guardrails where prose instructions are trying to do a linter or CI check's job.
 
 4. **Present a prioritized Audit Report and pause:**
@@ -41,7 +43,7 @@ Do not modify any files during Phase 1.
    - **Medium / structural:** Duplicate helper consolidation, single-use abstraction inlining, bloated agent instruction trimming, doc cleanup.
    - **Needs decision:** Public API changes, dependency removals, architectural refactors, or behavior-changing error handling.
 
-   Include exact file paths, evidence, and the verification command(s) for each batch. Wait for user approval before editing, unless the user explicitly requested autonomous execution of safe batches upfront.
+   Include exact file paths, evidence and the verification command(s) for each batch. Wait for user approval before editing, unless the user explicitly requested autonomous execution of safe batches upfront.
 
 ## Phase 2: Batched, verified execution
 
@@ -55,4 +57,4 @@ Do not modify any files during Phase 1.
    If the user wants to prevent new slop from returning, load `references/prevention-templates.md` to add or tighten lean `AGENTS.md`, `CLAUDE.md`, or `.github/` instruction files and recommend deterministic lint/CI checks.
 
 4. **Report completion:**
-   Summarize completed batches, deleted/modified files, exact verification commands run and their outcomes, and any high-risk items left for manual follow-up.
+   Summarize completed batches, deleted/modified files, exact verification commands run with their outcomes and any high-risk items left for manual follow-up.

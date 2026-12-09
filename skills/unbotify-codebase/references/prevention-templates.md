@@ -11,7 +11,7 @@ Drop this block into your root `AGENTS.md` or `CLAUDE.md` alongside your real bu
 - Match existing naming, module structure, and error-handling patterns before adding new abstractions.
 - Comment only *why* (invariants, constraints, workarounds); never narrate obvious syntax or add ASCII section banners.
 - Avoid single-use wrapper functions, redundant internal null checks, and catch blocks that silently swallow errors.
-- Keep docs and commit/PR prose plain and direct: skip filler buzzwords, formulaic "not just X, it's Y" framing, emoji bullets, and tacked-on summary paragraphs.
+- Keep docs and commit/PR prose plain and direct: avoid em dashes (`—`), mechanical `, and` / `, but` over-punctuation, filler buzzwords, formulaic "not just X, it's Y" framing, emoji bullets and tacked-on summary paragraphs.
 ```
 
 ## 2. Repository-wide `.github/copilot-instructions.md`
@@ -41,7 +41,7 @@ Keep repo-wide Copilot instructions strictly limited to universal facts (command
 applyTo: "**/*.md"
 ---
 - Write direct, factual documentation in sentence case.
-- Avoid marketing puffery, inflated claims, robotic transitions, emoji bullets, and inline-header bold bullet lists where plain prose is clearer.
+- Avoid em dashes (`—`), repetitive `, and` / `, but` / `, which` textbook comma chaining, marketing puffery, robotic transitions, emoji bullets and inline-header bold bullet lists where plain prose is clearer.
 - Do not add speculative summary paragraphs at the end of files.
 ```
 

@@ -44,12 +44,17 @@ Any single word below can be fine in context. Flag them when several appear in t
 
 ## 4. Punctuation and formatting tells
 
-- **Em-dash clusters (`—`):** Using em dashes for almost every aside or clause break instead of commas, parentheses, colons, or two shorter sentences.
+- **Em dashes (`—`):** Avoid them almost completely. LLMs lean on em dashes for punchy asides and clause breaks where plain punctuation reads much more naturally. Replace them with periods, commas, parentheses or colons; keep an em dash only inside verbatim quotes or rare sentences that genuinely break without one.
+  - Before: *The worker drains the queue—retrying failed jobs—without blocking requests.*
+  - After: *The worker drains the queue and retries failed jobs without blocking requests.*
+- **Mechanical `, and` and over-formal textbook commas:** LLMs obsessively place commas before `and`, `but`, `so` and `which` (compulsive Oxford commas, commas before conjunctions linking short clauses, and commas after every brief introductory word). Real human prose drops redundant commas on short clauses or splits long chained sentences cleanly.
+  - Before: *The parser reads the file, validates the schema, and writes the output, and it exits with code 0, which lets CI continue.*
+  - After: *The parser reads the file, validates the schema and writes the output. It exits with code 0 so CI can continue.*
 - **Unnecessary Title Case:** Capitalizing Every Major Word In Subheadings or UI Labels when sentence case fits the document better.
 - **Inline-header bullet lists:** Turning regular prose into lists where every bullet starts with a bold label and colon (`- **Performance:** It runs fast.`). Keep structured lists only when comparing parallel attributes; otherwise write plain bullets or short paragraphs.
 - **Textbook bolding:** Bolding arbitrary phrases inside normal paragraphs to manufacture scannability.
 - **Emoji decoration:** Prefixing headings or bullets with decorative emojis in technical or formal writing.
-- **Typographic leftovers:** Curly quotes (`“ ”`, `‘ ’`) or non-breaking spaces (`\u00a0`) pasted into Markdown, configs, or plain-text docs.
+- **Typographic leftovers:** Curly quotes (`“ ”`, `‘ ’`) or non-breaking spaces (`\u00a0`) pasted into Markdown, configs or plain-text docs.
 
 ## 5. Chatbot artifacts
 

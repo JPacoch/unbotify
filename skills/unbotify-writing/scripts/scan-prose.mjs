@@ -23,6 +23,7 @@ const CHATBOT_PATTERNS = [
 const NEGATIVE_PARALLELISM = /\b(not (?:just|only|merely)\b[^.!?\n]{2,80}\b(?:but(?: also)?|it(?:'s| is))\b)/gi;
 const ROBOTIC_TRANSITION = /^(furthermore|moreover|additionally|in addition|consequently|in conclusion|overall|to summarize),?\b/i;
 const ING_TAIL = /,\s+(?:ensuring|highlighting|underscoring|fostering|demonstrating|reflecting|showcasing|paving the way|creating a sense of)\b/gi;
+const COMMA_CONJUNCTION = /,\s+(?:and|but|so|which)\b/gi;
 const INLINE_HEADER_BULLET = /^\s*[-*+]\s+\*\*[^*\n]{2,50}:\*\*/;
 const EMOJI_PREFIX = /^\s*(?:#{1,6}|[-*+])\s+[\p{Extended_Pictographic}]/u;
 
@@ -130,6 +131,8 @@ function analyze(rawText) {
   const chatbotArtifacts = [];
   const negativeParallelisms = [];
   const ingTails = [];
+  const emDashLines = [];
+  const commaConjunctions = [];
 
   let emDashCount = 0;
   let curlyQuoteCount = 0;
@@ -178,9 +181,15 @@ function analyze(rawText) {
     for (const m of trimmed.matchAll(ING_TAIL)) {
       ingTails.push({ line, match: m[0].trim() });
     }
+    for (const m of trimmed.matchAll(COMMA_CONJUNCTION)) {
+      commaConjunctions.push({ line, match: m[0].trim() });
+    }
 
     const emMatches = trimmed.match(/—/g);
-    if (emMatches) emDashCount += emMatches.length;
+    if (emMatches) {
+      emDashCount += emMatches.length;
+      emDashLines.push(line);
+    }
 
     const curlyMatches = trimmed.match(/[“”‘’]/g);
     if (curlyMatches) curlyQuoteCount += curlyMatches.length;
@@ -229,6 +238,11 @@ function analyze(rawText) {
   const clusterTotal = clusterTerms.reduce((sum, item) => sum + item.count, 0);
 
   const emDashPer1k = wordCount > 0 ? (emDashCount / wordCount) * 1000 : 0;
+  const commaConjunctionCount = commaConjunctions.length;
+  const commaConjunctionPer1k = wordCount > 0 ? (commaConjunctionCount / wordCount) * 1000 : 0;
+  const excessiveCommaConjunctions =
+    commaConjunctionCount >= 3 &&
+    (commaConjunctionPer1k >= 12 || (sentences.length > 0 && commaConjunctionCount / sentences.length >= 0.35));
 
   return {
     summary: {
@@ -239,11 +253,16 @@ function analyze(rawText) {
       sentenceLengthCV: sentenceCV !== null ? Number(sentenceCV.toFixed(2)) : null,
       mattr50: mattr !== null ? Number(mattr.toFixed(3)) : null,
       emDashCount,
-      emDashPer1kWords: Number(emDashPer1k.toFixed(1))
+      emDashPer1kWords: Number(emDashPer1k.toFixed(1)),
+      commaConjunctionCount,
+      commaConjunctionPer1kWords: Number(commaConjunctionPer1k.toFixed(1))
     },
     signals: {
       lowSentenceVariation: sentences.length >= 8 && sentenceCV !== null && sentenceCV < 0.30,
-      highEmDashDensity: emDashCount >= 3 && emDashPer1k > 8,
+      hasEmDashes: emDashCount > 0,
+      emDashLines,
+      excessiveCommaConjunctions,
+      commaConjunctions,
       clusterVocabularyHits: clusterTotal,
       clusterVocabularyTerms: clusterTerms,
       chatbotArtifacts,
@@ -275,10 +294,20 @@ function formatText(report, label) {
   if (s.mattr50 !== null) {
     out.push(`Lexical richness (MATTR-50): ${s.mattr50}`);
   }
-  const emNote = sig.highEmDashDensity ? " [dense]" : "";
+  const emNote = sig.hasEmDashes ? " [avoid em dashes]" : "";
   out.push(`Em dashes: ${s.emDashCount} (${s.emDashPer1kWords} per 1k words)${emNote}`);
+  const commaNote = sig.excessiveCommaConjunctions ? " [heavy , and/but/so/which cadence]" : "";
+  out.push(`Comma-conjunctions (, and/but/so/which): ${s.commaConjunctionCount} (${s.commaConjunctionPer1kWords} per 1k words)${commaNote}`);
 
   const findings = [];
+  if (sig.hasEmDashes) {
+    findings.push(`Em dashes (${s.emDashCount}): lines ${sig.emDashLines.slice(0, 10).join(", ")}`);
+  }
+  if (sig.excessiveCommaConjunctions) {
+    findings.push(
+      `Repetitive comma-conjunctions (${s.commaConjunctionCount}): lines ${sig.commaConjunctions.slice(0, 10).map((x) => x.line).join(", ")}`
+    );
+  }
   if (sig.chatbotArtifacts.length) {
     findings.push(`Chatbot artifacts (${sig.chatbotArtifacts.length}): lines ${sig.chatbotArtifacts.map((x) => x.line).join(", ")}`);
   }
